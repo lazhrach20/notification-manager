@@ -1,0 +1,51 @@
+---
+description: Enforces the mandatory tech stack for Notification Preferences Service. Prohibits alternatives.
+alwaysApply: true
+---
+
+# Stack Constraints
+
+## Project scope
+
+**Notification Preferences Service** — backend‑only тестовое задание. Фокус: NestJS API, доменная логика, PostgreSQL, тесты. UI не входит в MVP.
+
+## Mandatory Stack
+
+| Layer | Technology |
+|-------|-----------|
+| Backend | NestJS (modules/controllers/services pattern), TypeScript |
+| Database | PostgreSQL via Prisma ORM |
+| API | REST (JSON), DTO + `class-validator` |
+| Testing | Jest (NestJS testing module / e2e с тестовой PostgreSQL) |
+| Infra | Docker Compose (PostgreSQL + API — рекомендуется) |
+| Dates/timezones | `luxon` или `date-fns-tz` (не `moment`) |
+
+## Out of scope (unless explicitly added in a task PRD)
+
+| Layer | Status |
+|-------|--------|
+| Frontend | Не требуется для основного PRD (`prds/tz_main.md`) |
+| Message brokers, real senders | Не используем — только evaluate allow/deny |
+
+## Prohibited — Never Use
+
+- **Backend framework**: Express, Fastify, Koa, Hono as primary app framework → use NestJS only
+- **ORM / query builder**: TypeORM, Drizzle, Knex, raw `pg` client for app data → use Prisma only
+- **In-memory DB for integration tests** substituting PostgreSQL requirement → use test PostgreSQL (Testcontainers or dedicated test DB)
+- **State management / frontend fetch** (if frontend added later): Redux, Zustand, SWR, Axios in components → follow Next.js rules only when UI is in scope
+
+## Rules
+
+1. If a task requires a library — check this list before suggesting any package.
+2. Replacing any stack element requires explicit justification in a comment/PR description.
+3. All backend modules follow NestJS pattern: `*.module.ts`, `*.controller.ts`, `*.service.ts`.
+4. Domain logic (evaluate, quiet hours, policy precedence) lives outside Prisma/infrastructure adapters.
+5. Prefer explicit enums/types for `notificationType`, `channel`, `region`, `EvaluateReason`.
+
+## Domain vocabulary (use consistently)
+
+- `notificationType` — e.g. `transactional_email`, `marketing_email`, `marketing_sms`, `marketing_push`
+- `channel` — `email`, `sms`, `push`, `messenger`
+- `region` — e.g. `EU`, `US` (string codes)
+- `decision` — `allow` | `deny`
+- `reason` — machine-readable code, e.g. `blocked_by_global_policy`, `blocked_by_quiet_hours`

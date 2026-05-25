@@ -1,0 +1,95 @@
+---
+description: Error handling and API contracts for Notification Preferences Service (NestJS).
+globs: apps/**/*.ts
+alwaysApply: false
+---
+
+# Error Handling
+
+## Backend — NestJS Global Exception Filter
+
+All errors must flow through the global exception filter. Never return error responses manually from controllers.
+
+```typescript
+@Catch()
+export class GlobalExceptionFilter implements ExceptionFilter {
+  catch(exception: unknown, host: ArgumentsHost) {
+    const ctx = host.switchToHttp();
+    const response = ctx.getResponse<Response>();
+    const traceId = ctx.getRequest<Request>().headers['x-trace-id'] as string;
+
+    const status = exception instanceof HttpException
+      ? exception.getStatus()
+      : HttpStatus.INTERNAL_SERVER_ERROR;
+
+    if (status >= 500) {
+      this.logger.error({ event: 'unhandled.exception', traceId, error: String(exception) });
+    }
+
+    response.status(status).json({
+      statusCode: status,
+      traceId,
+      message: exception instanceof HttpException ? exception.message : 'Internal server error',
+    });
+  }
+}
+```
+
+Register in `main.ts`:
+
+```typescript
+app.useGlobalFilters(new GlobalExceptionFilter());
+```
+
+### Domain Errors
+
+Throw typed `HttpException` subclasses — never `throw new Error('...')` in services:
+
+```typescript
+// ✅ GOOD
+throw new NotFoundException(`User ${userId} not found`);
+throw new BadRequestException('Invalid notificationType or channel');
+throw new BadRequestException('Quiet hours: start and end required when timezone is set');
+```
+
+### Evaluate endpoint
+
+- Успешный ответ evaluate — **всегда 200**, даже при `decision: "deny"` (это бизнес‑решение, не HTTP‑ошибка).
+- HTTP 400 — невалидный body (`datetime`, unknown enum values).
+- HTTP 404 — пользователь не существует, если сервис требует предварительного создания (иначе lazy create — задокументировать).
+
+```typescript
+// ✅ GOOD — evaluate result
+return { decision: 'deny', reason: 'blocked_by_global_policy' };
+```
+
+### Validation
+
+Use `class-validator` + `ValidationPipe` globally:
+
+```typescript
+app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+```
+
+## Logging (required for this project)
+
+Log structured events (JSON or key=value):
+
+| Event | Fields (minimum) |
+|-------|------------------|
+| `preferences.updated` | `userId`, `commandCount`, `ops` |
+| `evaluate.decision` | `userId`, `notificationType`, `channel`, `region`, `datetime`, `decision`, `reason` |
+
+Do not log full PII beyond `userId` in demo; note in README what to redact in production.
+
+## API error response shape
+
+```typescript
+interface ApiError {
+  statusCode: number;
+  traceId?: string;
+  message: string;
+}
+```
+
+Clients parsing evaluate must use `decision` / `reason`, not HTTP status alone.

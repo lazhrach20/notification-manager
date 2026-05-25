@@ -1,0 +1,47 @@
+---
+description: Domain rules for notification preferences and evaluate logic.
+globs: apps/**/domain/**/*.ts
+alwaysApply: false
+---
+
+# Notification Preferences — Domain Rules
+
+## Precedence (evaluate)
+
+Apply checks in this order; stop at first **deny**:
+
+1. **Global policy** — `DENY` for `(notificationType, channel, region)` → `blocked_by_global_policy`
+2. **User channel preference** — explicit `enabled: false` → `blocked_by_user_preference`
+3. **Default preference** — default `enabled: false` when user has no override → `blocked_by_default`
+4. **Quiet hours** — for non-transactional types, if `datetime` falls in user's quiet window in their timezone → `blocked_by_quiet_hours`
+5. Otherwise → `allow` / `allowed`
+
+Document any deviation in README.
+
+## Transactional vs marketing (quiet hours)
+
+- Types with prefix `transactional_` (or explicit whitelist) **skip** quiet-hours deny.
+- Types with prefix `marketing_` (or not in transactional whitelist) **are subject** to quiet hours.
+
+## Quiet hours
+
+- Store IANA timezone per user (e.g. `Europe/Berlin`).
+- Compare `datetime` (UTC input) converted to user local time.
+- If `start > end`, treat as overnight window (e.g. 22:00–08:00).
+
+## Idempotency (preference commands)
+
+- Same command payload applied twice must yield identical persisted state.
+- Use deterministic upsert/delete; no duplicate rows for same `(userId, notificationType, channel)`.
+
+## Reason codes (stable contract)
+
+Use snake_case string constants, e.g.:
+
+- `allowed`
+- `blocked_by_global_policy`
+- `blocked_by_user_preference`
+- `blocked_by_default`
+- `blocked_by_quiet_hours`
+
+Do not expose stack traces or internal enum names to API consumers.
