@@ -22,7 +22,9 @@
     "docker:infra:logs": "docker compose -f docker-compose.dev.yml logs -f db",
     "docker:full:up": "docker compose up -d --build --wait",
     "docker:full:down": "docker compose down",
-    "dev:setup": "npm run docker:infra:up && npm run db:generate && npm run db:migrate && npm run db:seed"
+    "dev:setup": "npm run docker:infra:up && npm run db:generate && npm run db:migrate && npm run db:seed",
+    "dev:web": "npm run dev --prefix apps/web",
+    "dev:all": "concurrently -n api,web -c blue,green \"npm run start:dev\" \"npm run dev:web\""
   },
   "prisma": {
     "seed": "ts-node --compiler-options {\"module\":\"CommonJS\"} prisma/seed.ts"
@@ -54,7 +56,8 @@
     "testcontainers": "^10.16.0",
     "ts-jest": "^29.2.5",
     "ts-node": "^10.9.2",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "concurrently": "^9.1.2"
   },
   "jest": {
     "moduleFileExtensions": ["js", "json", "ts"],

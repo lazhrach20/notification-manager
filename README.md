@@ -38,6 +38,66 @@ API: `http://localhost:3000/api`
 
 Файлы: `docker-compose.dev.yml` (только `db`), `.env` с `DATABASE_URL` на `127.0.0.1:5432`.
 
+## Demo UI
+
+Next.js demo app in `apps/web` (port **3001**) for manual scenarios T1–T5 without Postman.
+
+### Prerequisites
+
+```bash
+npm install
+cd apps/web && npm install && cd ../..
+cp .env.example .env
+npm run dev:setup          # Postgres + migrate + seed
+```
+
+### Environment
+
+| Variable | Where | Default |
+|----------|-------|---------|
+| `DATABASE_URL` | root `.env` | `postgresql://...@127.0.0.1:5432/...` |
+| `PORT` | root `.env` | `3000` |
+| `CORS_ORIGIN` | root `.env` | optional extra origins (comma-separated); `http://localhost:3001` is always allowed |
+| `NEXT_PUBLIC_API_URL` | `apps/web/.env.local` | `http://localhost:3000/api` |
+
+Copy `apps/web/.env.local.example` → `apps/web/.env.local` if needed.
+
+### Run
+
+**Two terminals (recommended):**
+
+```bash
+npm run start:dev        # API :3000
+npm run dev:web          # UI :3001
+```
+
+**Or one command** (after `dev:setup`; runs API + web in parallel):
+
+```bash
+npm run dev:all
+```
+
+Open: **http://localhost:3001** — tabs «Настройки», «Evaluate», «Справка».
+
+### Manual test flow (2–3 min)
+
+Presets on the Evaluate tab **prefill the form only**; click **«Проверить»** yourself after setup steps.
+
+| Step | Tab | Action | Expected |
+|------|-----|--------|----------|
+| T1 | Настройки | New `userId` → Загрузить | transactional on, marketing off, `usesDefault: true` |
+| T2 | Настройки | POST off `marketing_email` | — |
+| T2 | Evaluate | `marketing_email` → Проверить | `deny` / `blocked_by_user_preference` |
+| T2 | Evaluate | `transactional_email` → Проверить | `allow` / `allowed` |
+| T3 | Настройки | Quiet hours 22:00–08:00 Berlin | — |
+| T3 | Evaluate | `marketing_push` @ 21:30 UTC | `deny` / `blocked_by_quiet_hours` |
+| T3 | Evaluate | `transactional_email` same time | `allow` |
+| T4 | Evaluate | preset T4, `user-seed-1` | `deny` / `blocked_by_global_policy` |
+| T5 | Настройки | Double POST disable marketing_email | stable GET |
+| CORS | DevTools Network | requests to `:3000` | no CORS errors |
+
+Reference tab mirrors seed/precedence rules from this README.
+
 ## Quick start (полный стек в Docker)
 
 Production-like образ API + PostgreSQL:

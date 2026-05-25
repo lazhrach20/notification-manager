@@ -1,0 +1,485 @@
+{
+  "executionId": "2026-05-25-22-10",
+  "taskPath": "prds/tasks/2026-05-25_demo-preferences-front.md",
+  "taskTitle": "Демо-фронт для Notification Preferences",
+  "status": "completed",
+  "currentPhase": "report",
+  "completedAt": "2026-05-25T22:52:00.000Z",
+  "startedAt": "2026-05-25T22:10:00.000Z",
+  "phases": {
+    "analysis": {
+      "status": "completed",
+      "completedAt": "2026-05-25T22:12:00.000Z",
+      "features": [
+        { "id": "F1", "title": "Scaffold apps/web (Next.js 14+, Tailwind, shadcn/ui)" },
+        { "id": "F2", "title": "Dev config: port 3001, NEXT_PUBLIC_API_URL" },
+        { "id": "F3", "title": "TanStack Query provider + fetch client (no Axios/Redux/Zustand)" },
+        { "id": "F4", "title": "Single-page layout with 3 tabs" },
+        { "id": "F5", "title": "Preferences: userId input + presets" },
+        { "id": "F6", "title": "Preferences: GET /users/:id/preferences display" },
+        { "id": "F7", "title": "Preferences: POST set_quiet_hours via RHF" },
+        { "id": "F8", "title": "Preferences: POST set_channel toggles" },
+        { "id": "F9", "title": "Preferences: idempotency double POST marketing_email" },
+        { "id": "F10", "title": "Preferences: Sonner toasts + loading states" },
+        { "id": "F11", "title": "Evaluate: RHF form fields" },
+        { "id": "F12", "title": "Evaluate: T1–T5 presets" },
+        { "id": "F13", "title": "Evaluate: POST result badge + raw JSON" },
+        { "id": "F14", "title": "Evaluate: user-must-exist hint" },
+        { "id": "F15", "title": "Reference: static README content" },
+        { "id": "F16", "title": "Backend CORS in main.ts" },
+        { "id": "F17", "title": "npm scripts dev:web, dev:all" },
+        { "id": "F18", "title": "README Demo UI section" }
+      ],
+      "nonGoals": [
+        "Auth, roles, multi-tenant",
+        "Editing global policies/defaults",
+        "Real notification sending",
+        "Playwright/Cypress E2E",
+        "Production-ready UI",
+        "Redux, Zustand, Axios in components"
+      ],
+      "acceptanceCriteria": {
+        "AC1": ["F1", "F2", "F4", "F17"],
+        "AC2": ["F5", "F6", "F7", "F8", "F10"],
+        "AC3": ["F6", "F9"],
+        "AC4": ["F5", "F6", "F7", "F8", "F9", "F11", "F12", "F13"],
+        "AC5": ["F15"],
+        "AC6": ["F3", "F16"],
+        "AC7": ["F17", "F18"]
+      },
+      "domains": {
+        "database": "none",
+        "backend": "minimal",
+        "frontend": "full",
+        "infra": "minimal",
+        "aiLayer": "none"
+      },
+      "blockers": ["apps/web missing", "CORS missing"],
+      "apiReady": true,
+      "risks": [
+        "CORS not configured — AC6 fails until F16",
+        "datetime-local → ISO UTC conversion for T3",
+        "Evaluate 404 vs GET lazy-create — user must load Preferences first",
+        "Multi-step presets T2/T3/T5 need Preferences before Evaluate",
+        "Greenfield apps/web — monorepo wiring needed",
+        "Reference tab may drift from README",
+        "POST preferences 201 vs evaluate deny still 200"
+      ]
+    },
+    "codebase": {
+      "status": "completed",
+      "completedAt": "2026-05-25T22:15:00.000Z",
+      "structure": {
+        "layout": "single package.json, apps/api only, prisma at root",
+        "missing": ["apps/web", "dev:web", "dev:all", "CORS", "NEXT_PUBLIC_API_URL"]
+      },
+      "api": {
+        "baseUrl": "http://localhost:3000/api",
+        "main": "apps/api/src/main.ts",
+        "routes": [
+          { "method": "GET", "path": "/users/:id/preferences", "module": "apps/api/src/preferences/", "lazyCreate": true, "status": 200 },
+          { "method": "POST", "path": "/users/:id/preferences", "module": "apps/api/src/preferences/", "status": 201 },
+          { "method": "POST", "path": "/evaluate", "module": "apps/api/src/evaluate/", "status": 200, "requiresExistingUser": true }
+        ],
+        "fieldMapping": {
+          "getQuietHours": ["startTime", "endTime", "timezone"],
+          "postQuietHours": ["start", "end", "timezone"]
+        },
+        "errorShape": { "statusCode": "number", "message": "string", "traceId": "optional" }
+      },
+      "domain": {
+        "path": "apps/api/src/domain/",
+        "files": ["evaluate.ts", "quiet-hours.ts", "merge-preferences.ts", "apply-commands.ts", "enums.ts", "types.ts"]
+      },
+      "seed": {
+        "path": "prisma/seed.ts",
+        "users": ["user-seed-1", "user-seed-2"],
+        "policy": "marketing_sms + EU → DENY"
+      },
+      "tests": {
+        "preferencesE2e": "apps/api/test/preferences.e2e-spec.ts (T1, T2, T5)",
+        "evaluateE2e": "apps/api/test/evaluate.e2e-spec.ts (T3, T4)",
+        "gap": "T2 evaluate only in unit test evaluate.spec.ts"
+      },
+      "reuse": [
+        "apps/api/src/domain/types.ts",
+        "apps/api/src/domain/enums.ts",
+        "apps/api/src/preferences/dto/preference-commands.dto.ts",
+        "apps/api/src/evaluate/dto/evaluate.dto.ts",
+        "README.md (Reference tab)"
+      ],
+      "frontend": { "exists": false }
+    },
+    "baseline": {
+      "status": "completed",
+      "completedAt": "2026-05-25T22:18:00.000Z",
+      "summary": "Backend and DB are ready prerequisites. All task deliverables (apps/web, CORS, dev:web, Demo UI README) are unstarted.",
+      "byDomain": {
+        "database": {
+          "done": ["Prisma schema, migrations, seed with defaults/policy/user-seed-1/2"],
+          "partial": [],
+          "notStarted": ["No task changes planned"]
+        },
+        "backend": {
+          "done": ["GET/POST preferences", "POST evaluate", "domain logic", "e2e T1-T5 API coverage"],
+          "partial": ["API without CORS (blocks AC6)", "T2 evaluate path only in unit tests"],
+          "notStarted": ["CORS in main.ts"]
+        },
+        "frontend": {
+          "done": [],
+          "partial": ["README content available for Reference tab copy"],
+          "notStarted": ["apps/web scaffold", "Tab Preferences", "Tab Evaluate", "Tab Reference"]
+        },
+        "infra": {
+          "done": ["dev:setup, docker infra/full, API README"],
+          "partial": ["README has API docs but no Demo UI section"],
+          "notStarted": ["dev:web", "dev:all", "NEXT_PUBLIC_API_URL docs"]
+        }
+      },
+      "acceptanceCriteriaStatus": {
+        "AC1": "not_started",
+        "AC2": "partial",
+        "AC3": "partial",
+        "AC4": "partial",
+        "AC5": "partial",
+        "AC6": "not_started",
+        "AC7": "not_started"
+      },
+      "remainingWork": [
+        "F1-F4,F5-F15: entire apps/web",
+        "F16: CORS",
+        "F17-F18: npm scripts + README Demo UI"
+      ]
+    },
+    "planning": {
+      "status": "completed",
+      "completedAt": "2026-05-25T22:22:00.000Z",
+      "stackConstraints": {
+        "backend": "NestJS only — CORS change in main.ts, no new endpoints",
+        "database": "No changes",
+        "frontend": "Next.js 14+ App Router, Tailwind, shadcn/ui, TanStack Query, RHF",
+        "forbidden": ["Redux", "Zustand", "Axios in components", "moment"],
+        "dates": "date-fns-tz or luxon in web if needed for datetime-local → UTC"
+      },
+      "phases": [
+        {
+          "order": 1,
+          "domain": "frontend",
+          "title": "Scaffold apps/web",
+          "steps": [
+            "Create apps/web with Next.js 14+ App Router, TypeScript, Tailwind",
+            "Initialize shadcn/ui (Tabs, Button, Input, Card, Badge, Collapsible, Sonner)",
+            "Add TanStack Query provider in root layout",
+            "Configure port 3001 in package.json scripts",
+            "Add .env.local.example with NEXT_PUBLIC_API_URL=http://localhost:3000/api"
+          ],
+          "files": ["apps/web/package.json", "apps/web/app/layout.tsx", "apps/web/app/page.tsx"],
+          "features": ["F1", "F2", "F3", "F4"],
+          "acceptanceCriteria": ["AC1"]
+        },
+        {
+          "order": 2,
+          "domain": "frontend",
+          "title": "API client and shared types",
+          "steps": [
+            "Create lib/api.ts fetch wrapper (native fetch, parse ApiError from message)",
+            "Mirror types: PreferencesResponse, PostCommands, EvaluateRequest/Response",
+            "Map quiet hours GET (startTime/endTime) ↔ POST (start/end)",
+            "Create query keys and hooks: usePreferences, useUpdatePreferences, useEvaluate"
+          ],
+          "files": ["apps/web/lib/api.ts", "apps/web/lib/types.ts", "apps/web/lib/queries.ts"],
+          "features": ["F3"],
+          "acceptanceCriteria": ["AC2", "AC4", "AC6"]
+        },
+        {
+          "order": 3,
+          "domain": "backend",
+          "title": "Enable CORS for demo UI",
+          "steps": [
+            "Add app.enableCors in apps/api/src/main.ts",
+            "Allow origin http://localhost:3001 and process.env.CORS_ORIGIN",
+            "Document CORS_ORIGIN in .env.example"
+          ],
+          "files": ["apps/api/src/main.ts", ".env.example"],
+          "features": ["F16"],
+          "acceptanceCriteria": ["AC6"],
+          "notes": "No domain/Prisma/e2e changes expected"
+        },
+        {
+          "order": 4,
+          "domain": "frontend",
+          "title": "Tab 1 — Preferences (Настройки)",
+          "steps": [
+            "userId input + preset buttons (user-seed-1, user-seed-2)",
+            "Load button → GET preferences → table/cards with usesDefault badge",
+            "Quiet hours block: display from response or empty state",
+            "RHF form: start, end, timezone → POST set_quiet_hours",
+            "Channel toggles from preferences[] → POST set_channel on Apply",
+            "Idempotency button: two sequential POST disable marketing_email → refetch",
+            "Sonner toasts on API errors; loading on buttons",
+            "Invalidate query after successful POST"
+          ],
+          "files": ["apps/web/components/preferences-tab.tsx"],
+          "features": ["F5", "F6", "F7", "F8", "F9", "F10"],
+          "acceptanceCriteria": ["AC2", "AC3"]
+        },
+        {
+          "order": 5,
+          "domain": "frontend",
+          "title": "Tab 2 — Evaluate",
+          "steps": [
+            "RHF form: userId, notificationType, channel, region, datetime",
+            "datetime-local → toISOString() UTC helper for T3",
+            "Preset buttons T1-T5: prefill fields per PRD table (manual Проверить)",
+            "Hint banner: user must exist — load Preferences first",
+            "POST /evaluate → allow/deny Badge + reason text",
+            "Collapsible raw JSON response",
+            "Document preset flow in README (manual steps per preset)"
+          ],
+          "files": ["apps/web/components/evaluate-tab.tsx", "apps/web/lib/presets.ts"],
+          "features": ["F11", "F12", "F13", "F14"],
+          "acceptanceCriteria": ["AC4"]
+        },
+        {
+          "order": 6,
+          "domain": "frontend",
+          "title": "Tab 3 — Reference (Справка)",
+          "steps": [
+            "Static cards/markdown: seed defaults, marketing_sms+EU policy",
+            "5-step precedence from README",
+            "Transactional bypass, overnight quiet hours",
+            "Sample users user-seed-1/2",
+            "No API calls"
+          ],
+          "files": ["apps/web/components/reference-tab.tsx"],
+          "features": ["F15"],
+          "acceptanceCriteria": ["AC5"]
+        },
+        {
+          "order": 7,
+          "domain": "infra",
+          "title": "Scripts and documentation",
+          "steps": [
+            "Root package.json: dev:web (cd apps/web && npm run dev -p 3001)",
+            "Optional dev:all: concurrent infra hint or documented two-terminal flow",
+            "README section Demo UI: prerequisites, env vars, manual T1-T5 checklist",
+            "Update .env.example with CORS_ORIGIN optional"
+          ],
+          "files": ["package.json", "README.md", ".env.example"],
+          "features": ["F17", "F18"],
+          "acceptanceCriteria": ["AC7"]
+        },
+        {
+          "order": 8,
+          "domain": "verification",
+          "title": "Manual verification (no new automated tests per PRD)",
+          "steps": [
+            "npm run dev:setup && npm run start:dev && npm run dev:web",
+            "Run manual test plan T1-T5 from task PRD",
+            "Verify DevTools Network: no CORS errors",
+            "Verify Reference matches README"
+          ],
+          "acceptanceCriteria": ["AC1", "AC2", "AC3", "AC4", "AC5", "AC6", "AC7"]
+        }
+      ],
+      "decisions": {
+        "presetBehavior": "Presets prefill only; user clicks Проверить manually (document in README)",
+        "monorepo": "apps/web as standalone package.json (no npm workspaces required)",
+        "pageStructure": "Single page with shadcn Tabs (simpler than nested routes for demo)",
+        "fetchClient": "Native fetch in lib/api.ts — no Axios"
+      }
+    },
+    "decomposition": {
+      "status": "completed",
+      "completedAt": "2026-05-25T22:25:00.000Z",
+      "taskCount": 12,
+      "batches": [
+        { "id": "batch-1", "title": "Scaffold + app shell", "tasks": ["task-001", "task-002", "task-003"] },
+        { "id": "batch-2", "title": "API layer + CORS", "tasks": ["task-004", "task-005", "task-006"] },
+        { "id": "batch-3", "title": "Preferences tab", "tasks": ["task-007", "task-008", "task-009"] },
+        { "id": "batch-4", "title": "Evaluate tab", "tasks": ["task-010", "task-011"] },
+        { "id": "batch-5", "title": "Reference + infra docs", "tasks": ["task-012"] }
+      ]
+    },
+    "implementation": {
+      "status": "completed",
+      "completedAt": "2026-05-25T22:50:00.000Z",
+      "currentBatch": null,
+      "completedBatches": ["batch-1", "batch-2", "batch-3", "batch-4", "batch-5"],
+      "batch-1CompletedAt": "2026-05-25T22:30:00.000Z",
+      "batch-2CompletedAt": "2026-05-25T22:35:00.000Z",
+      "batch-3CompletedAt": "2026-05-25T22:40:00.000Z",
+      "batch-4CompletedAt": "2026-05-25T22:45:00.000Z",
+      "batch-5CompletedAt": "2026-05-25T22:50:00.000Z"
+    },
+    "review": {
+      "status": "completed",
+      "completedAt": "2026-05-25T22:52:00.000Z",
+      "notes": [
+        "Stack constraints satisfied",
+        "CORS only backend change",
+        "Manual test plan remains for AC verification"
+      ]
+    },
+    "report": {
+      "status": "completed",
+      "completedAt": "2026-05-25T22:52:00.000Z",
+      "path": ".execution/tasks/2026-05-25-22-10/report.md"
+    }
+  },
+  "signal": 42,
+  "tasks": [
+    {
+      "id": "task-001",
+      "title": "Scaffold apps/web Next.js app",
+      "description": "Create apps/web with Next.js 14+ App Router, TypeScript, Tailwind CSS, port 3001 in dev script. Add NEXT_PUBLIC_API_URL in .env.local.example defaulting to http://localhost:3000/api.",
+      "domain": "frontend",
+      "complexity": "medium",
+      "model": "default",
+      "dependencies": [],
+      "status": "completed",
+      "completedAt": "2026-05-25T22:30:00.000Z",
+      "features": ["F1", "F2"]
+    },
+    {
+      "id": "task-002",
+      "title": "Install shadcn/ui and Sonner",
+      "description": "Init shadcn in apps/web. Add components: tabs, button, input, card, badge, collapsible, switch/checkbox, label, sonner. Wire Toaster in root layout.",
+      "domain": "frontend",
+      "complexity": "low",
+      "model": "fast",
+      "dependencies": ["task-001"],
+      "status": "completed",
+      "completedAt": "2026-05-25T22:30:00.000Z",
+      "features": ["F4", "F10"]
+    },
+    {
+      "id": "task-003",
+      "title": "App shell with Tabs and Query provider",
+      "description": "Add TanStack Query QueryClientProvider in app/layout.tsx. Build page.tsx with shadcn Tabs: three triggers (Настройки, Evaluate, Справка) and placeholder tab panels.",
+      "domain": "frontend",
+      "complexity": "low",
+      "model": "fast",
+      "dependencies": ["task-002"],
+      "status": "completed",
+      "completedAt": "2026-05-25T22:30:00.000Z",
+      "features": ["F3", "F4"],
+      "acceptanceCriteria": ["AC1"]
+    },
+    {
+      "id": "task-004",
+      "title": "Shared API types and fetch client",
+      "description": "Create apps/web/lib/types.ts mirroring API shapes. Create lib/api.ts with fetch wrapper, ApiError parsing from { statusCode, message }, base URL from NEXT_PUBLIC_API_URL.",
+      "domain": "frontend",
+      "complexity": "medium",
+      "model": "default",
+      "dependencies": ["task-001"],
+      "status": "completed",
+      "completedAt": "2026-05-25T22:35:00.000Z",
+      "features": ["F3"]
+    },
+    {
+      "id": "task-005",
+      "title": "TanStack Query hooks for preferences and evaluate",
+      "description": "Add lib/queries.ts with usePreferences(userId), useUpdatePreferences mutation (invalidate on success), useEvaluate mutation. Handle quiet hours field mapping GET startTime/endTime vs POST start/end.",
+      "domain": "frontend",
+      "complexity": "medium",
+      "model": "default",
+      "dependencies": ["task-004"],
+      "status": "completed",
+      "completedAt": "2026-05-25T22:35:00.000Z",
+      "features": ["F3"]
+    },
+    {
+      "id": "task-006",
+      "title": "Enable CORS in NestJS main.ts",
+      "description": "Add app.enableCors in apps/api/src/main.ts for http://localhost:3001 and process.env.CORS_ORIGIN split list. Document CORS_ORIGIN in .env.example. No other backend changes.",
+      "domain": "backend",
+      "complexity": "low",
+      "model": "fast",
+      "dependencies": [],
+      "status": "completed",
+      "completedAt": "2026-05-25T22:35:00.000Z",
+      "features": ["F16"],
+      "acceptanceCriteria": ["AC6"]
+    },
+    {
+      "id": "task-007",
+      "title": "Preferences tab userId and GET display",
+      "description": "Implement components/preferences-tab.tsx: userId input, preset buttons (user-seed-1, user-seed-2), Load button, preferences table/cards with usesDefault, quiet hours display or empty state, empty state copy.",
+      "domain": "frontend",
+      "complexity": "medium",
+      "model": "default",
+      "dependencies": ["task-003", "task-005"],
+      "status": "completed",
+      "completedAt": "2026-05-25T22:40:00.000Z",
+      "features": ["F5", "F6"],
+      "acceptanceCriteria": ["AC2"]
+    },
+    {
+      "id": "task-008",
+      "title": "Preferences tab quiet hours and channel POST",
+      "description": "Add RHF quiet hours form (start, end, timezone) with Save → set_quiet_hours. Channel toggles from loaded preferences with Apply → set_channel. Toast errors and loading states on buttons.",
+      "domain": "frontend",
+      "complexity": "medium",
+      "model": "default",
+      "dependencies": ["task-007"],
+      "status": "completed",
+      "completedAt": "2026-05-25T22:40:00.000Z",
+      "features": ["F7", "F8", "F10"],
+      "acceptanceCriteria": ["AC2"]
+    },
+    {
+      "id": "task-009",
+      "title": "Preferences tab idempotency button",
+      "description": "Add button that runs two sequential identical POST commands disabling marketing_email/email, then refetches GET. Show stable state per T5.",
+      "domain": "frontend",
+      "complexity": "low",
+      "model": "fast",
+      "dependencies": ["task-008"],
+      "status": "completed",
+      "completedAt": "2026-05-25T22:40:00.000Z",
+      "features": ["F9"],
+      "acceptanceCriteria": ["AC3"]
+    },
+    {
+      "id": "task-010",
+      "title": "Evaluate tab form and result display",
+      "description": "Implement components/evaluate-tab.tsx with RHF fields, datetime-local to ISO UTC helper, Проверить button, allow/deny badge, reason text, collapsible raw JSON. Banner hint: load user via Preferences first.",
+      "domain": "frontend",
+      "complexity": "medium",
+      "model": "default",
+      "dependencies": ["task-003", "task-005", "task-006"],
+      "status": "completed",
+      "completedAt": "2026-05-25T22:45:00.000Z",
+      "features": ["F11", "F13", "F14"],
+      "acceptanceCriteria": ["AC4"]
+    },
+    {
+      "id": "task-011",
+      "title": "Evaluate tab T1-T5 presets",
+      "description": "Create lib/presets.ts with preset definitions from task PRD (userId, notificationType, channel, region, datetime, setup hints). Preset buttons prefill form only; user clicks Проверить manually.",
+      "domain": "frontend",
+      "complexity": "medium",
+      "model": "default",
+      "dependencies": ["task-010"],
+      "status": "completed",
+      "completedAt": "2026-05-25T22:45:00.000Z",
+      "features": ["F12"],
+      "acceptanceCriteria": ["AC4"]
+    },
+    {
+      "id": "task-012",
+      "title": "Reference tab and root infra scripts",
+      "description": "Static reference-tab.tsx from README (seed, precedence, transactional bypass, overnight QH, sample users). Add dev:web and optional dev:all to root package.json. Add README Demo UI section and .env.example updates.",
+      "domain": "infra",
+      "complexity": "low",
+      "model": "fast",
+      "dependencies": ["task-003"],
+      "status": "completed",
+      "completedAt": "2026-05-25T22:50:00.000Z",
+      "features": ["F15", "F17", "F18"],
+      "acceptanceCriteria": ["AC5", "AC7"]
+    }
+  ]
+}
