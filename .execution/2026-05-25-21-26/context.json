@@ -1,0 +1,592 @@
+{
+  "executionId": "2026-05-25-21-26",
+  "prdPath": "prds/tz_main.md",
+  "prdTitle": "Notification Preferences Service",
+  "status": "completed",
+  "currentPhase": "report",
+  "startedAt": "2026-05-25T21:26:00.000Z",
+  "phases": {
+    "analysis": {
+      "status": "completed",
+      "completedAt": "2026-05-25T21:27:00.000Z",
+      "features": [
+        "F1",
+        "F2",
+        "F3",
+        "F4",
+        "F5",
+        "F6",
+        "F7"
+      ],
+      "affectedDomains": [
+        "database",
+        "backend",
+        "infra"
+      ],
+      "acceptanceCriteria": [
+        "AC1",
+        "AC2",
+        "AC3",
+        "AC4",
+        "AC5",
+        "AC6",
+        "AC7"
+      ],
+      "testScenarios": [
+        "T1",
+        "T2",
+        "T3",
+        "T4",
+        "T5"
+      ],
+      "summary": "NestJS + PostgreSQL/Prisma service with evaluate precedence, typed enums, structured logging, Jest e2e T1–T5, Docker Compose + README."
+    },
+    "codebase": {
+      "status": "completed",
+      "completedAt": "2026-05-25T21:28:00.000Z",
+      "readiness": "greenfield",
+      "summary": "PRD + Cursor tooling only. No application code."
+    },
+    "planning": {
+      "status": "completed",
+      "completedAt": "2026-05-25T21:30:00.000Z",
+      "layers": 8,
+      "estimatedTasks": 38,
+      "keyDecisions": [
+        "Lazy-create User on first GET/POST preferences",
+        "Domain layer Prisma-free with luxon quiet-hours",
+        "Evaluate: global DENY → user off → default off → quiet hours → allowed",
+        "transactional_* skips quiet hours",
+        "Policies/defaults via seed only (no admin API)",
+        "Evaluate deny = HTTP 200 with decision/reason",
+        "E2e via Testcontainers PostgreSQL",
+        "API prefix /api, structured JSON logging"
+      ],
+      "numberedPlan": [
+        "Scaffold NestJS app (package.json, tsconfig, main.ts, ValidationPipe, /api prefix)",
+        "Prisma schema + migration (User, DefaultPreference, UserChannelPreference, UserQuietHours, GlobalPolicy)",
+        "seed.ts (defaults, marketing_sms+EU DENY, sample users)",
+        "Domain enums and types",
+        "Domain quiet-hours checker (luxon, overnight windows)",
+        "Domain evaluate engine + unit tests",
+        "Domain merge-preferences + apply-commands (idempotent)",
+        "PrismaModule + repositories + lazy user create",
+        "PreferencesRepository (effective prefs, upserts)",
+        "PolicyRepository + DefaultPreferenceRepository",
+        "PreferencesModule (GET/POST, DTOs, logging)",
+        "EvaluateModule (POST /evaluate, logging)",
+        "GlobalExceptionFilter + StructuredLogger",
+        "E2e harness (Testcontainers)",
+        "E2e tests T1–T5",
+        "Docker Compose + Dockerfile",
+        "README (run, API, precedence, prod next steps)"
+      ],
+      "summary": "8-layer greenfield plan: scaffold → prisma → domain → repos → API → tests → docker → README. ~38 atomic tasks, 6–8h scope."
+    },
+    "decomposition": {
+      "status": "completed",
+      "completedAt": "2026-05-25T17:31:24.096Z",
+      "taskCount": 35,
+      "fastCount": 20,
+      "defaultCount": 15
+    },
+    "implementation": {
+      "status": "completed",
+      "completedAt": "2026-05-25T17:57:36.415Z",
+      "completedTasks": 35,
+      "failedTasks": 0,
+      "summary": "Full greenfield implementation: NestJS API, Prisma, domain, e2e T1-T5 passing with DATABASE_URL on 127.0.0.1"
+    },
+    "review": {
+      "status": "completed",
+      "completedAt": "2026-05-25T17:57:36.417Z",
+      "passed": [
+        "database",
+        "domain",
+        "backend",
+        "tests",
+        "infra"
+      ],
+      "failed": [],
+      "notes": [
+        "Minor: DTOs use string types not exhaustive enums; no GlobalPolicy metadata field"
+      ]
+    },
+    "report": {
+      "status": "completed",
+      "completedAt": "2026-05-25T17:58:15.158Z",
+      "reportPath": ".execution/2026-05-25-21-26/report.md"
+    }
+  },
+  "signal": 42,
+  "tasks": [
+    {
+      "id": "task-001",
+      "title": "Scaffold NestJS app in apps/api",
+      "description": "Initialize NestJS project structure under apps/api with package.json, nest-cli.json, and src/app.module.ts skeleton.",
+      "domain": "infra",
+      "complexity": "low",
+      "model": "fast",
+      "dependencies": [],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-002",
+      "title": "Configure main.ts with ValidationPipe and /api prefix",
+      "description": "Update apps/api/src/main.ts to enable global ValidationPipe and set REST prefix /api.",
+      "domain": "backend",
+      "complexity": "low",
+      "model": "fast",
+      "dependencies": [
+        "task-001"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-003",
+      "title": "Add Prisma User and DefaultPreference models",
+      "description": "Create prisma/schema.prisma with User and DefaultPreference models.",
+      "domain": "database",
+      "complexity": "low",
+      "model": "fast",
+      "dependencies": [
+        "task-001"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-004",
+      "title": "Add UserChannelPreference and UserQuietHours models",
+      "description": "Extend schema with user overrides and quiet hours; unique (userId, notificationType, channel).",
+      "domain": "database",
+      "complexity": "low",
+      "model": "fast",
+      "dependencies": [
+        "task-003"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-005",
+      "title": "Add GlobalPolicy model with indexes",
+      "description": "Add GlobalPolicy with unique (notificationType, channel, region) and region indexes.",
+      "domain": "database",
+      "complexity": "low",
+      "model": "fast",
+      "dependencies": [
+        "task-004"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-006",
+      "title": "Generate initial Prisma migration",
+      "description": "Run prisma migrate dev for initial migration under prisma/migrations/.",
+      "domain": "database",
+      "complexity": "low",
+      "model": "fast",
+      "dependencies": [
+        "task-005"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-007",
+      "title": "Seed default preferences",
+      "description": "Create prisma/seed.ts with transactional_email on, marketing_email off; wire npm seed script.",
+      "domain": "database",
+      "complexity": "low",
+      "model": "fast",
+      "dependencies": [
+        "task-006"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-008",
+      "title": "Seed global policies and test users",
+      "description": "Extend seed with marketing_sms+EU DENY and sample users; idempotent re-run.",
+      "domain": "database",
+      "complexity": "low",
+      "model": "fast",
+      "dependencies": [
+        "task-007"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-009",
+      "title": "Define domain enums",
+      "description": "Create domain/enums.ts with NotificationType, Channel, Region, Decision, EvaluateReason.",
+      "domain": "domain",
+      "complexity": "low",
+      "model": "fast",
+      "dependencies": [
+        "task-002"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-010",
+      "title": "Define domain command and evaluate types",
+      "description": "Create domain/types.ts with PreferenceCommand, EffectivePreference, EvaluateInput/Result.",
+      "domain": "domain",
+      "complexity": "low",
+      "model": "fast",
+      "dependencies": [
+        "task-009"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-011",
+      "title": "Implement quiet-hours checker with luxon",
+      "description": "Create domain/quiet-hours.ts with isWithinQuietHours; handle start > end overnight.",
+      "domain": "domain",
+      "complexity": "medium",
+      "model": "default",
+      "dependencies": [
+        "task-010"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-012",
+      "title": "Add quiet-hours unit tests",
+      "description": "Create quiet-hours.spec.ts for same-day, midnight crossing, timezone boundaries.",
+      "domain": "tests",
+      "complexity": "medium",
+      "model": "default",
+      "dependencies": [
+        "task-011"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-013",
+      "title": "Implement merge-preferences function",
+      "description": "Create merge-preferences.ts merging defaults with user overrides and usesDefaults flags.",
+      "domain": "domain",
+      "complexity": "medium",
+      "model": "default",
+      "dependencies": [
+        "task-010"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-014",
+      "title": "Implement idempotent apply-commands",
+      "description": "Create apply-commands.ts for set_channel and set_quiet_hours idempotent processing.",
+      "domain": "domain",
+      "complexity": "medium",
+      "model": "default",
+      "dependencies": [
+        "task-010",
+        "task-013"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-015",
+      "title": "Add merge and apply-commands unit tests",
+      "description": "Unit tests for merge-preferences and apply-commands including idempotent replay.",
+      "domain": "tests",
+      "complexity": "medium",
+      "model": "default",
+      "dependencies": [
+        "task-013",
+        "task-014"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-016",
+      "title": "Implement evaluate engine precedence logic",
+      "description": "Create evaluate.ts: global DENY → user/default off → quiet hours → allow with reasons.",
+      "domain": "domain",
+      "complexity": "high",
+      "model": "default",
+      "dependencies": [
+        "task-011",
+        "task-013"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-017",
+      "title": "Add evaluate engine unit tests",
+      "description": "Create evaluate.spec.ts covering all precedence branches.",
+      "domain": "tests",
+      "complexity": "high",
+      "model": "default",
+      "dependencies": [
+        "task-016"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-018",
+      "title": "Create PrismaModule and PrismaService",
+      "description": "Add prisma.module.ts and prisma.service.ts with connect/disconnect lifecycle.",
+      "domain": "backend",
+      "complexity": "low",
+      "model": "fast",
+      "dependencies": [
+        "task-006"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-019",
+      "title": "Implement UserRepository with lazy create",
+      "description": "Create user.repository.ts with findOrCreate for lazy user on first preferences access.",
+      "domain": "backend",
+      "complexity": "medium",
+      "model": "default",
+      "dependencies": [
+        "task-018"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-020",
+      "title": "Implement PreferencesRepository",
+      "description": "Create preferences.repository.ts for UserChannelPreference and UserQuietHours CRUD.",
+      "domain": "backend",
+      "complexity": "medium",
+      "model": "default",
+      "dependencies": [
+        "task-018",
+        "task-019"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-021",
+      "title": "Implement Default and GlobalPolicy repositories",
+      "description": "Create default-preferences.repository.ts and global-policy.repository.ts.",
+      "domain": "backend",
+      "complexity": "low",
+      "model": "fast",
+      "dependencies": [
+        "task-018"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-022",
+      "title": "Create preferences GET/POST DTOs",
+      "description": "Add preferences/dto/ with class-validator for commands and response shapes.",
+      "domain": "backend",
+      "complexity": "low",
+      "model": "fast",
+      "dependencies": [
+        "task-010"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-023",
+      "title": "Implement PreferencesService",
+      "description": "Orchestrate lazy user, merge, apply-commands, repos for GET/POST preferences.",
+      "domain": "backend",
+      "complexity": "high",
+      "model": "default",
+      "dependencies": [
+        "task-014",
+        "task-020",
+        "task-021"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-024",
+      "title": "Wire PreferencesController and PreferencesModule",
+      "description": "GET/POST /api/users/:id/preferences; register in AppModule.",
+      "domain": "backend",
+      "complexity": "low",
+      "model": "fast",
+      "dependencies": [
+        "task-022",
+        "task-023"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-025",
+      "title": "Create evaluate request/response DTOs",
+      "description": "Add evaluate/dto/ with validated userId, type, channel, region, ISO datetime.",
+      "domain": "backend",
+      "complexity": "low",
+      "model": "fast",
+      "dependencies": [
+        "task-010"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-026",
+      "title": "Implement EvaluateService",
+      "description": "Load context and delegate to evaluate engine; HTTP 200 for allow and deny.",
+      "domain": "backend",
+      "complexity": "high",
+      "model": "default",
+      "dependencies": [
+        "task-016",
+        "task-020",
+        "task-021"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-027",
+      "title": "Wire EvaluateController and EvaluateModule",
+      "description": "POST /api/evaluate; register EvaluateModule in AppModule.",
+      "domain": "backend",
+      "complexity": "low",
+      "model": "fast",
+      "dependencies": [
+        "task-025",
+        "task-026"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-028",
+      "title": "Add global HttpExceptionFilter",
+      "description": "Create http-exception.filter.ts for 400/404/409; register globally.",
+      "domain": "backend",
+      "complexity": "low",
+      "model": "fast",
+      "dependencies": [
+        "task-002"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-029",
+      "title": "Add structured logging for prefs and evaluate",
+      "description": "Wire JSON logs for preferences.updated and evaluate.decision events.",
+      "domain": "backend",
+      "complexity": "low",
+      "model": "fast",
+      "dependencies": [
+        "task-023",
+        "task-026"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-030",
+      "title": "Setup e2e Testcontainers PostgreSQL harness",
+      "description": "E2e setup with Testcontainers, migrate, seed, Nest bootstrap, jest-e2e.json.",
+      "domain": "tests",
+      "complexity": "high",
+      "model": "default",
+      "dependencies": [
+        "task-008",
+        "task-024",
+        "task-027"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-031",
+      "title": "Implement e2e tests T1 and T2",
+      "description": "preferences.e2e-spec.ts: new user defaults (T1), marketing off transactional on (T2).",
+      "domain": "tests",
+      "complexity": "medium",
+      "model": "default",
+      "dependencies": [
+        "task-030"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-032",
+      "title": "Implement e2e test T3 quiet hours",
+      "description": "T3: quiet hours deny marketing push, allow transactional in interval.",
+      "domain": "tests",
+      "complexity": "medium",
+      "model": "default",
+      "dependencies": [
+        "task-030"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-033",
+      "title": "Implement e2e tests T4 and T5",
+      "description": "T4 global policy deny; T5 idempotent double POST marketing_email off.",
+      "domain": "tests",
+      "complexity": "medium",
+      "model": "default",
+      "dependencies": [
+        "task-030"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-034",
+      "title": "Add docker-compose.yml and .env.example",
+      "description": "Compose db+api services and .env.example for DATABASE_URL and PORT.",
+      "domain": "infra",
+      "complexity": "low",
+      "model": "fast",
+      "dependencies": [
+        "task-006",
+        "task-002"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    },
+    {
+      "id": "task-035",
+      "title": "Write README setup architecture and prod notes",
+      "description": "README: run, migrate/seed, tests, API examples, precedence, prod next steps.",
+      "domain": "infra",
+      "complexity": "low",
+      "model": "fast",
+      "dependencies": [
+        "task-034"
+      ],
+      "status": "completed",
+      "resultNote": "Implemented"
+    }
+  ],
+  "completedAt": "2026-05-25T17:58:15.156Z"
+}

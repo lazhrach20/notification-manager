@@ -1,0 +1,7 @@
+node_modules/
+dist/
+coverage/
+.env
+apps/api/test/helpers/.test-db-url
+*.log
+.DS_Store

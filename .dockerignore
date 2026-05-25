@@ -1,0 +1,10 @@
+node_modules
+dist
+coverage
+.git
+.execution
+*.md
+.env
+.env.*
+!.env.example
+apps/api/test/helpers/.test-db-url
